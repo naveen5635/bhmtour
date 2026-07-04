@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Froster Crafter — Wochenplan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ================= Design tokens ================= */
+:root{
+  --ink:#202a24;
+  --paper:#f6f4ee;
+  --card:#ffffff;
+  --line:#d9d4c7;
+  --accent:#b45816;
+  --accent-dark:#8f4410;
+  --rest:#dfe3f2;
+  --muted:#7a776d;
+  --danger:#a33a2c;
+  --radius:10px;
+  --font-display:'Sora',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+
+/* ================= Header ================= */
+header{background:var(--ink);color:#f3f1e9;padding:18px 28px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+header h1{font-family:var(--font-display);font-size:20px;letter-spacing:.3px}
+header h1 span{color:#d8a468;font-weight:600}
+.range-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.range-filter label{font-size:13px;color:#c9c5b8}
+.range-filter input[type="date"]{background:#2c372f;border:1px solid #55605a;color:#f3f1e9;border-radius:8px;padding:6px 10px;font-family:var(--font-body)}
+.range-filter button{background:transparent;border:1px solid #55605a;color:#f3f1e9;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:var(--font-body);font-size:14px}
+.range-filter button:hover{border-color:#d8a468;color:#d8a468}
+.range-filter .apply{background:var(--accent);border-color:var(--accent)}
+.range-filter .apply:hover{background:var(--accent-dark);color:#fff}
+.week-label{font-family:var(--font-display);font-size:14px;font-weight:600}
+
+/* ================= Layout ================= */
+main{max-width:1280px;margin:26px auto;padding:0 20px;display:grid;grid-template-columns:1fr;gap:24px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card-head h2{font-family:var(--font-display);font-size:15px;font-weight:600}
+.card-head .actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ================= Buttons ================= */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 12px;font-size:13px;font-family:var(--font-body);cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-dark);color:#fff}
+.btn:focus-visible,.range-filter button:focus-visible,td.slot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ================= Schedule table ================= */
+.table-wrap{overflow-x:auto}
+#scheduleTable{min-width:720px}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:center;font-size:14px}
+thead th{background:#efece3;font-weight:600}
+thead .date{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+tbody th{background:#fbfaf6;text-align:left;font-weight:600;min-width:120px;position:relative}
+td.slot{cursor:pointer;min-width:84px;height:46px}
+td.slot:hover{background:#f4efe4}
+td.slot.rest{background:var(--rest);font-weight:600}
+td.slot .codes{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.chip{background:#efece3;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:12.5px;font-weight:500}
+.remove-driver{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--muted);cursor:pointer;font-size:15px;opacity:0;transition:opacity .15s}
+tbody th:hover .remove-driver{opacity:1}
+.remove-driver:hover{color:var(--danger)}
+.add-driver-row{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.add-driver-row input{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-family:var(--font-body);font-size:14px}
+
+/* ================= Tour codes: horizontal cards ================= */
+.codes-row{display:flex;flex-wrap:wrap;gap:12px;padding:16px 18px;align-items:flex-start}
+.code-card{border:1px solid var(--line);border-radius:10px;background:#fbfaf6;padding:10px 12px;min-width:180px;max-width:240px;position:relative}
+.code-card input{border:none;background:transparent;font-family:var(--font-body);display:block;width:100%;color:var(--ink)}
+.code-card input:focus,.code-card textarea:focus{outline:1px solid var(--accent);border-radius:4px}
+.code-card .f-code{font-family:var(--font-display);font-weight:700;font-size:15px}
+.code-card .f-tour{font-size:13px;margin-top:2px}
+.code-card .f-start{font-size:12.5px;color:var(--muted);margin-top:2px}
+.code-card .del{position:absolute;top:6px;right:8px;border:none;background:none;color:var(--muted);cursor:pointer;font-size:13px;opacity:0;transition:opacity .15s}
+.code-card:hover .del{opacity:1}
+.code-card .del:hover{color:var(--danger)}
+.code-card details{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.code-card summary{font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer;list-style-position:inside}
+.code-card ul.stops{margin:6px 0 4px 4px;padding-left:14px;font-size:12.5px;color:var(--ink)}
+.code-card ul.stops li{margin-bottom:1px}
+.code-card textarea{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;font-family:var(--font-body);font-size:12.5px;padding:6px;margin-top:4px;resize:vertical}
+.code-card .stops-hint{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ================= Cell editor popover ================= */
+#overlay{position:fixed;inset:0;background:rgba(32,42,36,.35);display:none;align-items:center;justify-content:center;z-index:50}
+#overlay.open{display:flex}
+.popover{background:#fff;border-radius:12px;width:min(440px,92vw);padding:20px;border:1px solid var(--line);max-height:86vh;overflow:auto}
+.popover h3{font-family:var(--font-display);font-size:15px;margin-bottom:4px}
+.popover .sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+.code-options{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.code-options button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-size:13.5px;cursor:pointer;font-family:var(--font-body)}
+.code-options button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.code-options button.rest-opt.on{background:#5a6aa8;border-color:#5a6aa8}
+.popover-actions{display:flex;justify-content:space-between;gap:8px}
+.popover-actions .right{display:flex;gap:8px}
+.hint{padding:10px 18px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
+
+/* ================= Print: only the plan ================= */
+@media print{
+  header,aside.card,.actions,.add-driver-row,.remove-driver,#overlay{display:none!important}
+  body{background:#fff}
+  main{max-width:none;margin:0;padding:0}
+  .card{border:none;border-radius:0}
+  .card-head{border-bottom:none;justify-content:center;padding:6px 0 12px}
+  .card-head h2{font-size:18px}
+  th,td{border-color:#000}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Froster <span>Crafter</span> — Wochenplan</h1>
+  <div class="range-filter" role="group" aria-label="Zeitraum wählen">
+    <label for="rangeFrom">Von</label>
+    <input type="date" id="rangeFrom">
+    <label for="rangeTo">Bis</label>
+    <input type="date" id="rangeTo">
+    <button class="apply" id="applyRange">Anwenden</button>
+    <button id="prevRange" aria-label="Zeitraum zurück">&#8592;</button>
+    <button id="nextRange" aria-label="Zeitraum vor">&#8594;</button>
+    <div class="week-label" id="weekLabel"></div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ Schedule ============ -->
+  <section class="card">
+    <div class="card-head">
+      <h2 id="planTitle">Fahrerplan</h2>
+      <div class="actions">
+        <button class="btn" id="exportXlsx">Excel exportieren</button>
+        <button class="btn" id="printBtn">Drucken</button>
+        <button class="btn" id="resetBtn" title="Gespeicherte Daten löschen und auf die Vorlage zurücksetzen">Zurücksetzen</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="scheduleTable" aria-label="Fahrerplan">
+        <thead><tr id="headRow"></tr></thead>
+        <tbody id="bodyRows"></tbody>
+      </table>
+    </div>
+    <div class="add-driver-row">
+      <input id="newDriverName" type="text" placeholder="Neuer Fahrer — Name eingeben" aria-label="Name des neuen Fahrers">
+      <button class="btn primary" id="addDriver">Fahrer hinzufügen</button>
+    </div>
+  </section>
+
+  <!-- ============ Tour codes ============ -->
+  <aside class="card">
+    <div class="card-head">
+      <h2>Tour Codes</h2>
+      <button class="btn" id="addCode">+ Code</button>
+    </div>
+    <div class="codes-row" id="codesRow"></div>
+    <div class="hint">Auf eine Zelle im Plan klicken, um Touren zuzuweisen. Mehrere Codes sind möglich (z.&nbsp;B. 006&nbsp;+&nbsp;111), „R“ markiert einen freien Tag. Alle Änderungen werden automatisch im Browser gespeichert.</div>
+  </aside>
+</main>
+
+<!-- ============ Cell editor ============ -->
+<div id="overlay" role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="popover">
+    <h3 id="popTitle">Zuweisung</h3>
+    <div class="sub" id="popSub"></div>
+    <div class="code-options" id="codeOptions"></div>
+    <div class="popover-actions">
+      <button class="btn" id="popClear">Leeren</button>
+      <div class="right">
+        <button class="btn" id="popCancel">Abbrechen</button>
+        <button class="btn primary" id="popSave">Speichern</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* ==================================================
+   State — persisted in the browser, preloaded with Week 28.
+   Slots are keyed by ISO date so any Von–Bis range works.
+   ================================================== */
+const DAY_NAMES = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MAX_RANGE_DAYS = 21;
+
+const W = ['2026-07-05','2026-07-06','2026-07-07','2026-07-08','2026-07-09','2026-07-10','2026-07-11'];
+function slotMap(entries){ const m = {}; for(const [iso, s] of entries) m[iso] = s; return m; }
+function c(...codes){ return { rest:false, codes }; }
+function r(){ return { rest:true, codes:[] }; }
+
+function defaultState(){
+  return {
+    rangeFrom: W[0],
+    rangeTo:   W[6],
+    tourCodes: [
+      { code:'001',     tour:'Tarte Franciose',       start:'12:00 PM', stops:[] },
+      { code:'002',     tour:'Joose Locus',           start:'11:00 AM', stops:[] },
+      { code:'006',     tour:'Student Pickup',        start:'',         stops:[] },
+      { code:'111',     tour:'Zusatztour',            start:'',         stops:[] },
+      { code:'112 - A', tour:'TK delivery - Round A', start:'8:30 AM',
+        stops:['Trier, Simeonstr.','Trier, Brotstr.','Trier, Fleishstr.','Trier, Tarforst','Saarburg EDEKA'] },
+      { code:'112 - B', tour:'TK delivery - Round B', start:'7:00 AM',
+        stops:['Bitburg Cafe','Bitburg Globus','Konz EDEKA','Schweich EDEKA','Trier, West','Trier, Feyen','Trier, Globus','Trier, Verteilerkreis','Wittlich EDEKA'] },
+      { code:'005',     tour:'Tour 107',              start:'12:00 AM', stops:[] }
+    ],
+    drivers: [
+      { name:'Rafal',  slots:slotMap([[W[1],c('112 - B')],[W[2],c('112 - B')],[W[3],r()],[W[4],c('112 - B')],[W[5],c('112 - B')]]) },
+      { name:'Gancho', slots:slotMap(W.slice(1).map(d=>[d,c('112 - A')])) },
+      { name:'Sivin',  slots:slotMap([[W[1],c('006','111')],[W[2],c('006')],[W[3],c('006')],[W[4],c('006')],[W[5],c('006')]]) },
+      { name:'Anton',  slots:slotMap(W.slice(1).map(d=>[d,c('005')])) },
+      { name:'Jacob',  slots:slotMap([[W[4],c('002')]]) }
+    ]
+  };
+}
+let state = defaultState();
+
+/* ================= Persistence ================= */
+const STORAGE_KEY = 'froster-wochenplan-v2';
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const s = JSON.parse(raw);
+    if(s && s.rangeFrom && s.rangeTo && Array.isArray(s.drivers) && Array.isArray(s.tourCodes)){
+      s.tourCodes.forEach(tc=>{ if(!Array.isArray(tc.stops)) tc.stops = []; });
+      state = s;
+    }
+  }catch(e){}
+}
+
+/* ================= Date helpers ================= */
+const $ = id => document.getElementById(id);
+const parseISO = iso => new Date(iso + 'T00:00:00');
+const isoOf = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const fmtDate = d => String(d.getDate()).padStart(2,'0') + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + d.getFullYear();
+function rangeDates(){
+  const out = [];
+  let d = parseISO(state.rangeFrom);
+  const end = parseISO(state.rangeTo);
+  while(d <= end && out.length < MAX_RANGE_DAYS){ out.push(new Date(d)); d = new Date(d); d.setDate(d.getDate()+1); }
+  return out;
+}
+function isoWeekNumber(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(),0,1));
+  return Math.ceil((((t - yearStart) / 86400000) + 1) / 7);
+}
+function getSlot(drv, iso){ return drv.slots[iso] || { rest:false, codes:[] }; }
+
+/* ================= Render: schedule ================= */
+function renderSchedule(){
+  const dates = rangeDates();
+  const head = $('headRow');
+  head.innerHTML = '<th>Name</th>';
+  dates.forEach(d=>{
+    head.innerHTML += `<th>${DAY_NAMES[d.getDay()]}<span class="date">${fmtDate(d)}</span></th>`;
+  });
+
+  const body = $('bodyRows');
+  body.innerHTML = '';
+  state.drivers.forEach((drv, di)=>{
+    const tr = document.createElement('tr');
+    const th = document.createElement('th');
+    th.textContent = drv.name;
+    const del = document.createElement('button');
+    del.className = 'remove-driver'; del.textContent = '✕';
+    del.title = drv.name + ' entfernen';
+    del.onclick = ()=>{ if(confirm(drv.name + ' aus dem Plan entfernen?')){ state.drivers.splice(di,1); renderSchedule(); } };
+    th.appendChild(del);
+    tr.appendChild(th);
+    dates.forEach(d=>{
+      const iso = isoOf(d);
+      const slot = getSlot(drv, iso);
+      const td = document.createElement('td');
+      td.className = 'slot' + (slot.rest ? ' rest' : '');
+      td.tabIndex = 0;
+      if(slot.rest){ td.textContent = 'R'; }
+      else if(slot.codes.length){
+        const wrap = document.createElement('div'); wrap.className = 'codes';
+        slot.codes.forEach(code=>{
+          const chip = document.createElement('span'); chip.className='chip'; chip.textContent = code;
+          wrap.appendChild(chip);
+        });
+        td.appendChild(wrap);
+      }
+      const open = ()=>openEditor(di, iso, d);
+      td.onclick = open;
+      td.onkeydown = e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } };
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+
+  // labels & inputs
+  const from = dates[0], to = dates[dates.length-1];
+  $('rangeFrom').value = state.rangeFrom;
+  $('rangeTo').value = state.rangeTo;
+  $('weekLabel').textContent = `${fmtDate(from)} – ${fmtDate(to)} · ${dates.length} Tage`;
+  const singleWeek = dates.length === 7 && from.getDay() === 0;
+  const wk = isoWeekNumber(dates[Math.floor(dates.length/2)]);
+  $('planTitle').textContent = singleWeek
+    ? `Froster – Week ${wk} Crafter`
+    : `Froster – Crafter Plan · ${fmtDate(from)} – ${fmtDate(to)}`;
+  saveState();
+}
+
+/* ================= Render: tour codes (horizontal cards + Filialen) ================= */
+function renderCodes(){
+  const row = $('codesRow');
+  row.innerHTML = '';
+  state.tourCodes.forEach((tc, i)=>{
+    const card = document.createElement('div');
+    card.className = 'code-card';
+    [
+      { field:'code',  cls:'f-code',  ph:'Code' },
+      { field:'tour',  cls:'f-tour',  ph:'Tour' },
+      { field:'start', cls:'f-start', ph:'Startzeit' }
+    ].forEach(f=>{
+      const inp = document.createElement('input');
+      inp.className = f.cls;
+      inp.value = tc[f.field];
+      inp.placeholder = f.ph;
+      inp.setAttribute('aria-label', f.ph);
+      inp.onchange = ()=>{ tc[f.field] = inp.value.trim(); renderSchedule(); };
+      card.appendChild(inp);
+    });
+
+    // Filialen list (expandable, editable)
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = tc.stops.length ? `Filialen (${tc.stops.length})` : 'Filialen hinzufügen';
+    det.appendChild(sum);
+    if(tc.stops.length){
+      const ul = document.createElement('ul'); ul.className = 'stops';
+      tc.stops.forEach(s=>{ const li = document.createElement('li'); li.textContent = s; ul.appendChild(li); });
+      det.appendChild(ul);
+    }
+    const ta = document.createElement('textarea');
+    ta.rows = Math.max(3, tc.stops.length);
+    ta.value = tc.stops.join('\n');
+    ta.placeholder = 'Eine Filiale pro Zeile';
+    ta.setAttribute('aria-label', 'Filialen für ' + tc.code);
+    ta.onchange = ()=>{ tc.stops = ta.value.split('\n').map(s=>s.trim()).filter(Boolean); renderCodes(); };
+    det.appendChild(ta);
+    const sh = document.createElement('div'); sh.className='stops-hint'; sh.textContent = 'Zum Bearbeiten: eine Filiale pro Zeile';
+    det.appendChild(sh);
+    card.appendChild(det);
+
+    const del = document.createElement('button'); del.className='del'; del.textContent='✕';
+    del.title = 'Code ' + tc.code + ' löschen';
+    del.onclick = ()=>{ if(confirm('Code ' + tc.code + ' löschen?')){ state.tourCodes.splice(i,1); renderCodes(); } };
+    card.appendChild(del);
+    row.appendChild(card);
+  });
+  saveState();
+}
+
+/* ================= Cell editor ================= */
+let editing = null; // {di, iso}
+let draft = null;
+
+function openEditor(di, iso, dateObj){
+  editing = { di, iso };
+  const slot = getSlot(state.drivers[di], iso);
+  draft = { rest: slot.rest, codes: new Set(slot.codes) };
+  $('popTitle').textContent = state.drivers[di].name;
+  $('popSub').textContent = DAY_NAMES[dateObj.getDay()] + ', ' + fmtDate(dateObj);
+  renderOptions();
+  $('overlay').classList.add('open');
+}
+function renderOptions(){
+  const box = $('codeOptions');
+  box.innerHTML = '';
+  const rb = document.createElement('button');
+  rb.textContent = 'R — freier Tag';
+  rb.className = 'rest-opt' + (draft.rest ? ' on' : '');
+  rb.onclick = ()=>{ draft.rest = !draft.rest; if(draft.rest) draft.codes.clear(); renderOptions(); };
+  box.appendChild(rb);
+  state.tourCodes.forEach(tc=>{
+    const b = document.createElement('button');
+    b.textContent = tc.code + (tc.tour ? ' · ' + tc.tour : '');
+    if(draft.codes.has(tc.code)) b.classList.add('on');
+    b.onclick = ()=>{
+      if(draft.codes.has(tc.code)) draft.codes.delete(tc.code);
+      else { draft.codes.add(tc.code); draft.rest = false; }
+      renderOptions();
+    };
+    box.appendChild(b);
+  });
+}
+function closeEditor(){ $('overlay').classList.remove('open'); editing = null; }
+$('popSave').onclick = ()=>{
+  const drv = state.drivers[editing.di];
+  if(draft.rest || draft.codes.size) drv.slots[editing.iso] = { rest:draft.rest, codes:[...draft.codes] };
+  else delete drv.slots[editing.iso];
+  closeEditor(); renderSchedule();
+};
+$('popClear').onclick = ()=>{ draft = { rest:false, codes:new Set() }; renderOptions(); };
+$('popCancel').onclick = closeEditor;
+$('overlay').onclick = e=>{ if(e.target.id==='overlay') closeEditor(); };
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeEditor(); });
+
+/* ================= Drivers ================= */
+$('addDriver').onclick = ()=>{
+  const name = $('newDriverName').value.trim();
+  if(!name){ $('newDriverName').focus(); return; }
+  state.drivers.push({ name, slots:{} });
+  $('newDriverName').value = '';
+  renderSchedule();
+};
+$('newDriverName').addEventListener('keydown', e=>{ if(e.key==='Enter') $('addDriver').click(); });
+
+/* ================= Tour codes ================= */
+$('addCode').onclick = ()=>{ state.tourCodes.push({ code:'NEU', tour:'', start:'', stops:[] }); renderCodes(); };
+
+/* ================= Von–Bis range filter ================= */
+function applyRange(fromIso, toIso){
+  let from = parseISO(fromIso), to = parseISO(toIso);
+  if(isNaN(from) || isNaN(to)) return;
+  if(to < from) [from, to] = [to, from];
+  const days = Math.round((to - from) / 86400000) + 1;
+  if(days > MAX_RANGE_DAYS){
+    alert('Maximal ' + MAX_RANGE_DAYS + ' Tage auf einmal — der Zeitraum wurde gekürzt.');
+    to = new Date(from); to.setDate(to.getDate() + MAX_RANGE_DAYS - 1);
+  }
+  state.rangeFrom = isoOf(from);
+  state.rangeTo = isoOf(to);
+  renderSchedule();
+}
+$('applyRange').onclick = ()=>applyRange($('rangeFrom').value, $('rangeTo').value);
+function shiftRange(dir){
+  const from = parseISO(state.rangeFrom), to = parseISO(state.rangeTo);
+  const len = Math.round((to - from) / 86400000) + 1;
+  from.setDate(from.getDate() + dir*len);
+  to.setDate(to.getDate() + dir*len);
+  applyRange(isoOf(from), isoOf(to));
+}
+$('prevRange').onclick = ()=>shiftRange(-1);
+$('nextRange').onclick = ()=>shiftRange(1);
+
+/* ================= Export (xlsx) / Print / Reset ================= */
+$('exportXlsx').onclick = ()=>{
+  const dates = rangeDates();
+  const title = $('planTitle').textContent;
+  const nCols = dates.length + 1;
+
+  const aoa = [];
+  aoa.push([title]);
+  aoa.push(['Name', ...dates.map(d=>DAY_NAMES[d.getDay()])]);
+  aoa.push(['', ...dates.map(fmtDate)]);
+  state.drivers.forEach(drv=>{
+    aoa.push([drv.name, ...dates.map(d=>{
+      const s = getSlot(drv, isoOf(d));
+      return s.rest ? 'R' : s.codes.join(' + ');
+    })]);
+  });
+  aoa.push([]);
+  const codesHeadRow = aoa.length;
+  aoa.push(['Tour Codes', '', 'Start Time from Ayl']);
+  state.tourCodes.forEach(tc=>aoa.push([tc.code, tc.tour, tc.start]));
+
+  // Filialen sections for codes that have stops
+  const merges = [
+    { s:{r:0,c:0}, e:{r:0,c:nCols-1} },
+    { s:{r:1,c:0}, e:{r:2,c:0} },
+    { s:{r:codesHeadRow,c:0}, e:{r:codesHeadRow,c:1} }
+  ];
+  state.tourCodes.filter(tc=>tc.stops.length).forEach(tc=>{
+    aoa.push([]);
+    const hr = aoa.length;
+    aoa.push(['Filialen — Tour ' + tc.code]);
+    merges.push({ s:{r:hr,c:0}, e:{r:hr,c:1} });
+    tc.stops.forEach((s,idx)=>aoa.push([idx+1, s]));
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!merges'] = merges;
+  ws['!cols'] = [{wch:18},{wch:24},{wch:22}, ...Array(Math.max(0,nCols-3)).fill({wch:14})];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Plan');
+  XLSX.writeFile(wb, `Froster_Crafter_${state.rangeFrom}_bis_${state.rangeTo}.xlsx`);
+};
+$('printBtn').onclick = ()=>window.print();
+$('resetBtn').onclick = ()=>{
+  if(confirm('Alle gespeicherten Änderungen löschen und auf die Vorlage zurücksetzen?')){
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+    location.reload();
+  }
+};
+
+/* ================= Init ================= */
+loadState();
+renderSchedule();
+renderCodes();
+</script>
+</body>
+</html>
